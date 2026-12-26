@@ -103,3 +103,10 @@ fn the_last_term_is_not_reused() {
     assert_eq!(s.become_candidate(), u64::MAX);
     assert_eq!(s.voted_for, Some(1));
 }
+
+#[test]
+fn a_full_commit_index_does_not_overflow() {
+    let mut c = CommitTracker::new();
+    c.commit_index = u64::MAX;
+    assert!(!c.try_advance(&[1], 1, 1, &LogStore::new()));
+}

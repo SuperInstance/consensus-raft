@@ -45,7 +45,10 @@ impl CommitTracker {
         let max_index = match_indices.iter().copied().max().unwrap_or(0);
         // Nothing beyond the leader's own log can be committed.
         let max_index = max_index.min(log.last_index());
-        for n in (self.commit_index + 1..=max_index).rev() {
+        let Some(first) = self.commit_index.checked_add(1) else {
+            return false;
+        };
+        for n in (first..=max_index).rev() {
             // Count how many servers have this index
             let count = match_indices.iter().filter(|&&idx| idx >= n).count();
             if count >= majority {
@@ -60,6 +63,15 @@ impl CommitTracker {
             }
         }
         advanced
+    }
+
+    /// The follower's side of the commit index (Raft Figure 2, receiver step 5).
+    ///
+    /// `last_new` is what [`LogStore::append_entries`] returned for the same
+    /// message. Entries after it may not match the leader's, so the commit index
+    /// stops there. It never moves back.
+    pub fn follow_leader(&mut self, leader_commit: u64, last_new: u64) {
+        self.commit_index = self.commit_index.max(leader_commit.min(last_new));
     }
 
     /// Apply committed entries up to commit_index.
