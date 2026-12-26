@@ -1,23 +1,24 @@
 //! # consensus-raft
 //!
-//! A Raft consensus protocol simulation implementing leader election,
-//! log replication, commitment, and membership changes.
+//! Building blocks of the Raft protocol: voting, a replicated log, commit
+//! tracking and joint consensus. There is no network, timer or storage; you
+//! drive the state and persist it yourself.
 //!
 //! ## Modules
-//! - `election` — Leader election with timeout-based voting
+//! - `election` — Voting and terms
 //! - `log` — Replicated log entries and consistency checking
 //! - `commit` — Log commitment and advancement
 //! - `membership` — Cluster membership changes (C_old/C_new)
 //! - `state` — Node state management (follower, candidate, leader)
 
+pub mod commit;
 pub mod election;
 pub mod log;
-pub mod commit;
 pub mod membership;
 pub mod state;
 
-pub use election::{ElectionState, NodeRole, start_election, request_vote};
-pub use log::{LogEntry, LogStore, LogIndex, LogTerm};
-pub use commit::{CommitTracker, advance_commit_index};
-pub use membership::{MembershipConfig, JointConsensus};
-pub use state::{RaftNode, NodeId, Term};
+pub use commit::{advance_commit_index, CommitTracker};
+pub use election::{request_vote, start_election, ElectionState, NodeRole};
+pub use log::{LogEntry, LogIndex, LogStore, LogTerm};
+pub use membership::{JointConsensus, MembershipConfig};
+pub use state::{NodeId, RaftNode, Term};

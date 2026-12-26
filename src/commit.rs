@@ -25,12 +25,26 @@ impl CommitTracker {
     }
 
     /// Advance the commit index to the highest index stored on a majority of servers.
-    pub fn try_advance(&mut self, match_indices: &[u64], cluster_size: usize, current_term: Term, log: &LogStore) -> bool {
+    ///
+    /// `match_indices` holds one entry per server, the leader included. An
+    /// empty cluster, or more entries than servers, advances nothing.
+    pub fn try_advance(
+        &mut self,
+        match_indices: &[u64],
+        cluster_size: usize,
+        current_term: Term,
+        log: &LogStore,
+    ) -> bool {
+        if cluster_size == 0 || match_indices.len() > cluster_size {
+            return false;
+        }
         let majority = cluster_size / 2 + 1;
         let mut advanced = false;
 
         // Try indices from high to low
         let max_index = match_indices.iter().copied().max().unwrap_or(0);
+        // Nothing beyond the leader's own log can be committed.
+        let max_index = max_index.min(log.last_index());
         for n in (self.commit_index + 1..=max_index).rev() {
             // Count how many servers have this index
             let count = match_indices.iter().filter(|&&idx| idx >= n).count();
@@ -52,10 +66,12 @@ impl CommitTracker {
     pub fn apply_entries(&mut self, log: &LogStore) -> Vec<Vec<u8>> {
         let mut applied = Vec::new();
         while self.last_applied < self.commit_index {
+            // Stop at a missing entry rather than skip over it.
+            let Some(entry) = log.get(self.last_applied + 1) else {
+                break;
+            };
             self.last_applied += 1;
-            if let Some(entry) = log.get(self.last_applied) {
-                applied.push(entry.command.clone());
-            }
+            applied.push(entry.command.clone());
         }
         applied
     }

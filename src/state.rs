@@ -1,8 +1,8 @@
 //! Node state management: RaftNode combining all state components.
 
+use crate::commit::CommitTracker;
 use crate::election::ElectionState;
 use crate::log::LogStore;
-use crate::commit::CommitTracker;
 
 pub type NodeId = u64;
 pub type Term = u64;
@@ -36,9 +36,10 @@ impl RaftNode {
         self.election.role == crate::election::NodeRole::Leader
     }
 
-    /// Append a command to the log (leader only in real Raft).
-    pub fn append_entry(&mut self, command: Vec<u8>) -> u64 {
-        self.log.append(self.election.current_term, command)
+    /// Append a command in the current term. `None` unless this node is leader.
+    pub fn append_entry(&mut self, command: Vec<u8>) -> Option<u64> {
+        self.is_leader()
+            .then(|| self.log.append(self.election.current_term, command))
     }
 }
 
@@ -58,12 +59,12 @@ mod tests {
     fn test_node_election_and_append() {
         let mut node = RaftNode::new(1, 150);
         crate::election::start_election(&mut node.election);
-        node.election.receive_vote(2);
-        node.election.receive_vote(3);
-        node.election.become_leader();
+        node.election.receive_vote(2, 1);
+        node.election.receive_vote(3, 1);
+        node.election.become_leader(3);
         assert!(node.is_leader());
 
-        let idx = node.append_entry(vec![42]);
+        let idx = node.append_entry(vec![42]).unwrap();
         assert_eq!(idx, 1);
     }
 }

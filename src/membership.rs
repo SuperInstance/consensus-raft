@@ -57,30 +57,52 @@ impl JointConsensus {
         }
     }
 
-    /// Enter joint consensus phase.
-    pub fn enter_joint(&mut self) {
-        self.phase = ConsensusPhase::Joint;
+    /// Enter joint consensus. Returns false unless the phase is `OldOnly`.
+    pub fn enter_joint(&mut self) -> bool {
+        let ok = self.phase == ConsensusPhase::OldOnly;
+        if ok {
+            self.phase = ConsensusPhase::Joint;
+        }
+        ok
     }
 
-    /// Complete transition to new config.
-    pub fn complete(&mut self) {
-        self.phase = ConsensusPhase::NewOnly;
+    /// Complete the transition. Returns false unless the phase is `Joint`.
+    pub fn complete(&mut self) -> bool {
+        let ok = self.phase == ConsensusPhase::Joint;
+        if ok {
+            self.phase = ConsensusPhase::NewOnly;
+        }
+        ok
     }
 
-    /// Check if a majority in both configs agree (during joint phase).
+    /// Check if a majority in both configs agree. Repeated ids count once.
     pub fn is_joint_majority(&self, old_votes: &[u64], new_votes: &[u64]) -> bool {
-        let old_count = old_votes.iter().filter(|id| self.old_config.contains(**id)).count();
-        let new_count = new_votes.iter().filter(|id| self.new_config.contains(**id)).count();
-        old_count >= self.old_config.majority() && new_count >= self.new_config.majority()
+        has_majority(&self.old_config, old_votes) && has_majority(&self.new_config, new_votes)
     }
 
-    /// Get the effective configuration based on phase.
-    pub fn effective_config(&self) -> &MembershipConfig {
+    /// Do these voters decide, under the rule of the current phase?
+    pub fn has_quorum(&self, votes: &[u64]) -> bool {
         match self.phase {
-            ConsensusPhase::NewOnly => &self.new_config,
-            _ => &self.old_config,
+            ConsensusPhase::OldOnly => has_majority(&self.old_config, votes),
+            ConsensusPhase::Joint => self.is_joint_majority(votes, votes),
+            ConsensusPhase::NewOnly => has_majority(&self.new_config, votes),
         }
     }
+
+    /// The single active configuration, or `None` during joint consensus,
+    /// when both are active.
+    pub fn effective_config(&self) -> Option<&MembershipConfig> {
+        match self.phase {
+            ConsensusPhase::OldOnly => Some(&self.old_config),
+            ConsensusPhase::Joint => None,
+            ConsensusPhase::NewOnly => Some(&self.new_config),
+        }
+    }
+}
+
+fn has_majority(config: &MembershipConfig, votes: &[u64]) -> bool {
+    let distinct: HashSet<&u64> = votes.iter().filter(|id| config.contains(**id)).collect();
+    distinct.len() >= config.majority()
 }
 
 #[cfg(test)]
@@ -147,7 +169,7 @@ mod tests {
         jc.enter_joint();
         jc.complete();
         assert_eq!(jc.phase, ConsensusPhase::NewOnly);
-        assert_eq!(jc.effective_config().size(), 5);
+        assert_eq!(jc.effective_config().unwrap().size(), 5);
     }
 
     #[test]
@@ -155,7 +177,7 @@ mod tests {
         let old = MembershipConfig::new(vec![1, 2, 3]);
         let new = MembershipConfig::new(vec![1, 2, 3, 4, 5]);
         let jc = JointConsensus::new(old, new);
-        assert_eq!(jc.effective_config().size(), 3);
+        assert_eq!(jc.effective_config().unwrap().size(), 3);
     }
 
     #[test]
