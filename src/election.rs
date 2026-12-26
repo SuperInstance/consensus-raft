@@ -82,11 +82,7 @@ pub fn start_election(state: &mut ElectionState) -> Term {
 }
 
 /// Process a vote request from a candidate. Returns true if vote is granted.
-pub fn request_vote(
-    state: &mut ElectionState,
-    candidate_id: NodeId,
-    candidate_term: Term,
-) -> bool {
+pub fn request_vote(state: &mut ElectionState, candidate_id: NodeId, candidate_term: Term) -> bool {
     if candidate_term < state.current_term {
         return false;
     }
@@ -103,11 +99,7 @@ pub fn request_vote(
 }
 
 /// Process an append entries (heartbeat) from a leader.
-pub fn receive_heartbeat(
-    state: &mut ElectionState,
-    leader_id: NodeId,
-    leader_term: Term,
-) -> bool {
+pub fn receive_heartbeat(state: &mut ElectionState, leader_id: NodeId, leader_term: Term) -> bool {
     if leader_term < state.current_term {
         return false;
     }

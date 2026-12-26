@@ -69,8 +69,14 @@ impl JointConsensus {
 
     /// Check if a majority in both configs agree (during joint phase).
     pub fn is_joint_majority(&self, old_votes: &[u64], new_votes: &[u64]) -> bool {
-        let old_count = old_votes.iter().filter(|id| self.old_config.contains(**id)).count();
-        let new_count = new_votes.iter().filter(|id| self.new_config.contains(**id)).count();
+        let old_count = old_votes
+            .iter()
+            .filter(|id| self.old_config.contains(**id))
+            .count();
+        let new_count = new_votes
+            .iter()
+            .filter(|id| self.new_config.contains(**id))
+            .count();
         old_count >= self.old_config.majority() && new_count >= self.new_config.majority()
     }
 

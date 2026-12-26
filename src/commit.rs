@@ -25,7 +25,13 @@ impl CommitTracker {
     }
 
     /// Advance the commit index to the highest index stored on a majority of servers.
-    pub fn try_advance(&mut self, match_indices: &[u64], cluster_size: usize, current_term: Term, log: &LogStore) -> bool {
+    pub fn try_advance(
+        &mut self,
+        match_indices: &[u64],
+        cluster_size: usize,
+        current_term: Term,
+        log: &LogStore,
+    ) -> bool {
         let majority = cluster_size / 2 + 1;
         let mut advanced = false;
 

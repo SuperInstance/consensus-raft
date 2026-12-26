@@ -1,8 +1,8 @@
 //! Node state management: RaftNode combining all state components.
 
+use crate::commit::CommitTracker;
 use crate::election::ElectionState;
 use crate::log::LogStore;
-use crate::commit::CommitTracker;
 
 pub type NodeId = u64;
 pub type Term = u64;

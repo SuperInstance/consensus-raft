@@ -25,13 +25,19 @@ impl Default for LogStore {
 
 impl LogStore {
     pub fn new() -> Self {
-        Self { entries: Vec::new() }
+        Self {
+            entries: Vec::new(),
+        }
     }
 
     /// Append an entry to the log.
     pub fn append(&mut self, term: LogTerm, command: Vec<u8>) -> LogIndex {
         let index = self.entries.len() as LogIndex + 1;
-        self.entries.push(LogEntry { index, term, command });
+        self.entries.push(LogEntry {
+            index,
+            term,
+            command,
+        });
         index
     }
 
