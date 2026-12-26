@@ -1,20 +1,22 @@
 # consensus-raft
 
-A Raft consensus protocol simulation implementing leader election, log replication, commitment, and membership changes.
+Building blocks of the Raft consensus protocol: voting, a replicated log, commit tracking and membership changes.
+
+There is no network, no timer and no storage. You deliver the messages, decide when an election starts, and persist the term, vote and log before replying. It is for learning and simulation, not a complete Raft.
 
 ## Features
 
-- **Leader Election** — Timeout-based voting with term progression and split vote handling
+- **Leader Election** — Terms, one vote per term, up-to-date log check
 - **Log Replication** — In-memory log store with consistency checking and truncation
-- **Commit Tracking** — Commit index advancement with majority-based safety
-- **Membership Changes** — Joint consensus (C_old/C_new) transitions
-- **Node State** — Complete Raft node combining all state components
+- **Commit Tracking** — Commit index advancement on a majority, current term only
+- **Membership Changes** — Joint consensus (C_old/C_new) majorities
+- **Node State** — A node's election, log and commit state together
 
 ## Modules
 
 | Module | Description |
 |--------|-------------|
-| `election` | Leader election with timeout-based voting |
+| `election` | Voting and terms |
 | `log` | Replicated log entries and consistency checking |
 | `commit` | Log commitment and advancement |
 | `membership` | Cluster membership changes (C_old/C_new) |
@@ -28,17 +30,17 @@ use consensus_raft::election::start_election;
 
 let mut node = RaftNode::new(1, 150);
 start_election(&mut node.election);
-node.election.receive_vote(2);
-node.election.receive_vote(3);
-node.election.become_leader();
-node.append_entry(vec![42]);
+let term = node.current_term();
+node.election.receive_vote(2, term);
+assert!(node.election.become_leader(3));
+assert_eq!(node.append_entry(vec![42]), Some(1));
 ```
 
 ## Testing
 
 ```bash
-cargo test    # 42 tests
-cargo clippy  # zero warnings
+cargo test
+cargo clippy
 ```
 
 ## License

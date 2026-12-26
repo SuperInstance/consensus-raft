@@ -1,9 +1,10 @@
 [package]
 name = "consensus-raft"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
-description = "Raft consensus protocol simulation: leader election, log replication, commitment, membership changes"
+description = "Raft building blocks you drive yourself: voting, replicated log, commit index, joint consensus. No network or storage"
 license = "MIT"
+exclude = ["AGENT.md", "CLAUDE.md", "memory/", "target/"]
 repository = "https://github.com/SuperInstance/consensus-raft"
 keywords = ["raft", "consensus", "distributed", "election", "replication"]
 categories = ["algorithms", "simulation"]

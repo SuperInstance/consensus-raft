@@ -43,10 +43,8 @@ impl LogStore {
 
     /// Get entry at 1-based index.
     pub fn get(&self, index: LogIndex) -> Option<&LogEntry> {
-        if index == 0 || index as usize > self.entries.len() {
-            return None;
-        }
-        Some(&self.entries[(index - 1) as usize])
+        let i = usize::try_from(index.checked_sub(1)?).ok()?;
+        self.entries.get(i)
     }
 
     /// Get the last log index.
@@ -64,7 +62,8 @@ impl LogStore {
         if index == 0 {
             self.entries.clear();
         } else {
-            self.entries.truncate((index - 1) as usize);
+            let keep = usize::try_from(index - 1).unwrap_or(usize::MAX);
+            self.entries.truncate(keep);
         }
     }
 
@@ -81,8 +80,8 @@ impl LogStore {
 
     /// Get entries in range [start, end] inclusive (1-based).
     pub fn get_range(&self, start: LogIndex, end: LogIndex) -> Vec<LogEntry> {
-        let s = start.saturating_sub(1) as usize;
-        let e = std::cmp::min(end as usize, self.entries.len());
+        let s = usize::try_from(start.saturating_sub(1)).unwrap_or(usize::MAX);
+        let e = usize::try_from(end).map_or(self.entries.len(), |e| e.min(self.entries.len()));
         if s >= e {
             return Vec::new();
         }
