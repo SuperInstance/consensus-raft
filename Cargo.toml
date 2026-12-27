@@ -1,6 +1,6 @@
 [package]
 name = "consensus-raft"
-version = "0.2.0"
+version = "0.3.0"
 edition = "2021"
 description = "Raft building blocks you drive yourself: voting, replicated log, commit index, joint consensus. No network or storage"
 license = "MIT"

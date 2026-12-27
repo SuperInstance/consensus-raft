@@ -41,6 +41,44 @@ impl LogStore {
         index
     }
 
+    /// The follower's side of AppendEntries (Raft Figure 2, receiver steps 2-4).
+    ///
+    /// `entries` follow the entry at `prev_index`, whose term is `prev_term`.
+    /// Entries already here are kept, so a late or repeated message removes
+    /// nothing. From the first entry whose term differs, the log is replaced.
+    ///
+    /// Returns the index of the last entry the message covers. `None`, with the
+    /// log unchanged, if the log has no matching entry at `prev_index`, or if
+    /// the indices do not run on from it or the terms go backwards.
+    ///
+    /// Check the leader's term with [`receive_heartbeat`] first.
+    ///
+    /// [`receive_heartbeat`]: crate::election::receive_heartbeat
+    pub fn append_entries(
+        &mut self,
+        prev_index: LogIndex,
+        prev_term: LogTerm,
+        entries: &[LogEntry],
+    ) -> Option<LogIndex> {
+        if !self.is_consistent(prev_index, prev_term) {
+            return None;
+        }
+        let (mut index, mut term) = (prev_index, if prev_index == 0 { 0 } else { prev_term });
+        for e in entries {
+            if index.checked_add(1) != Some(e.index) || e.term < term {
+                return None;
+            }
+            (index, term) = (e.index, e.term);
+        }
+        for e in entries {
+            if !self.get(e.index).is_some_and(|mine| mine.term == e.term) {
+                self.truncate_from(e.index);
+                self.entries.push(e.clone());
+            }
+        }
+        Some(index)
+    }
+
     /// Get entry at 1-based index.
     pub fn get(&self, index: LogIndex) -> Option<&LogEntry> {
         let i = usize::try_from(index.checked_sub(1)?).ok()?;

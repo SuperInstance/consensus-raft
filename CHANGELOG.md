@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.3.0]
+
+### Added
+- `LogStore::append_entries` and `CommitTracker::follow_leader`: the follower's side of AppendEntries. Before this each caller wrote it, and truncating on a late message can remove committed entries.
+- A cluster simulation with lost, repeated and reordered messages and restarts.
+
+### Fixed
+- `try_advance` overflowed when `commit_index` was `u64::MAX`.
+
 ## [0.2.0]
 
 ### Fixed
