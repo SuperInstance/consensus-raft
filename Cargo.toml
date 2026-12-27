@@ -9,4 +9,7 @@ repository = "https://github.com/SuperInstance/consensus-raft"
 keywords = ["raft", "consensus", "distributed", "election", "replication"]
 categories = ["algorithms", "simulation"]
 
+homepage = "https://github.com/SuperInstance/consensus-raft"
+documentation = "https://docs.rs/consensus-raft"
+readme = "README.md"
 [dependencies]
